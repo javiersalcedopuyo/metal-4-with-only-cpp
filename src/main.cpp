@@ -1,6 +1,6 @@
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
-#define GFW_EXPOSE_NATIVE_COCOA
+#define GLFW_EXPOSE_NATIVE_COCOA
 #include <GLFW/glfw3native.h>
 
 #define MTL_PRIVATE_IMPLEMENTATION
@@ -9,6 +9,8 @@
 
 #define CA_PRIVATE_IMPLEMENTATION
 #include "QuartzCore/QuartzCore.hpp"
+
+#include "AppKit/AppKit.hpp"
 
 #include "utils.hpp"
 
@@ -34,6 +36,22 @@ static inline void print_metal_version( MTL::Device* device )
 }
 
 
+static GLFWwindow* init_window( CA::MetalLayer* metal_layer )
+{
+    glfwInit();
+
+    glfwWindowHint( GLFW_CLIENT_API, GLFW_NO_API ); // Because GLFW wasn't designed to work with Metal
+    GLFWwindow* glfw_window = glfwCreateWindow( WIN_WIDTH, WIN_HEIGHT, "Metal Only C++", nullptr, nullptr );
+
+    auto* metal_window = reinterpret_cast< NS::Window* >( glfwGetCocoaWindow( glfw_window ) );
+    NS::View* view = metal_window->contentView();
+    view->setLayer( metal_layer );
+    view->setWantsLayer( true );
+
+    return glfw_window;
+}
+
+
 int main( int argc, char* argv[] )
 {
     MTL::Device* device = MTL::CreateSystemDefaultDevice();
@@ -46,13 +64,10 @@ int main( int argc, char* argv[] )
         metal_layer->setMaximumDrawableCount( MAX_FRAMES_IN_FLIGHT );
     }
 
-    glfwInit();
-    defer( glfwTerminate() );
+    GLFWwindow* window = init_window( metal_layer );
+    defer( glfwDestroyWindow( window ); glfwTerminate(); );
 
-    GLFWwindow* glfw_window = glfwCreateWindow( WIN_WIDTH, WIN_HEIGHT, "Metal Only C++", nullptr, nullptr );
-    defer( glfwDestroyWindow( glfw_window ) );
-
-    while( !glfwWindowShouldClose( glfw_window ) )
+    while( !glfwWindowShouldClose( window ) )
     {
         glfwPollEvents();
         // ...
