@@ -20,21 +20,6 @@ static constexpr u8  MAX_FRAMES_IN_FLIGHT = 3;
 
 static constexpr MTL::PixelFormat PIXEL_FORMAT = MTL::PixelFormatBGRA8Unorm_sRGB;
 
-static inline void print_metal_version( MTL::Device* device )
-{
-    if( device->supportsFamily( MTL::GPUFamilyMetal4 ) )
-    {
-        printf( "Using Metal 4\n" );
-    }
-    else if( device->supportsFamily( MTL::GPUFamilyMetal3 ) )
-    {
-        printf( "Using Metal 3\n" );
-    }
-    else {
-        printf( "Using Metal 2\n" ); // ???
-    }
-}
-
 
 static GLFWwindow* init_window( CA::MetalLayer* metal_layer )
 {
@@ -51,23 +36,43 @@ static GLFWwindow* init_window( CA::MetalLayer* metal_layer )
     return glfw_window;
 }
 
+struct Renderer
+{
+    GLFWwindow*  window = nullptr;
+    MTL::Device* device = nullptr;
+
+    inline void init()
+    {
+        MTL::Device* device = MTL::CreateSystemDefaultDevice();
+        assert( device->supportsFamily( MTL::GPUFamilyMetal4 ) );
+
+        CA::MetalLayer* metal_layer = CA::MetalLayer::layer();
+        {
+            metal_layer->setDevice( device );
+            metal_layer->setPixelFormat( PIXEL_FORMAT );
+            metal_layer->setMaximumDrawableCount( MAX_FRAMES_IN_FLIGHT );
+        }
+
+        window = init_window( metal_layer );
+    }
+
+
+    inline void destroy()
+    {
+        // I'll let the OS clean up the Metal objects
+        glfwDestroyWindow( window );
+        glfwTerminate();
+    }
+};
+
 
 int main( int argc, char* argv[] )
 {
-    MTL::Device* device = MTL::CreateSystemDefaultDevice();
-    print_metal_version( device );
+    Renderer renderer;
+    renderer.init();
+    defer( renderer.destroy() );
 
-    CA::MetalLayer* metal_layer = CA::MetalLayer::layer();
-    {
-        metal_layer->setDevice( device );
-        metal_layer->setPixelFormat( PIXEL_FORMAT );
-        metal_layer->setMaximumDrawableCount( MAX_FRAMES_IN_FLIGHT );
-    }
-
-    GLFWwindow* window = init_window( metal_layer );
-    defer( glfwDestroyWindow( window ); glfwTerminate(); );
-
-    while( !glfwWindowShouldClose( window ) )
+    while( !glfwWindowShouldClose( renderer.window ) )
     {
         glfwPollEvents();
         // ...
