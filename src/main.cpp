@@ -38,8 +38,14 @@ static GLFWwindow* init_window( CA::MetalLayer* metal_layer )
 
 struct Renderer
 {
-    GLFWwindow*  window = nullptr;
-    MTL::Device* device = nullptr;
+    GLFWwindow*          window     = nullptr;
+
+    MTL::Device*         device     = nullptr;
+
+    MTL4::CommandQueue*  cmd_queue  = nullptr;
+    MTL4::CommandBuffer* cmd_buf    = nullptr;
+
+    MTL::Library*        shader_lib = nullptr;
 
     inline void init()
     {
@@ -54,6 +60,11 @@ struct Renderer
         }
 
         window = init_window( metal_layer );
+
+        cmd_queue = device->newMTL4CommandQueue();
+        cmd_buf   = device->newCommandBuffer();
+
+        shader_lib = device->newDefaultLibrary();
     }
 
 
