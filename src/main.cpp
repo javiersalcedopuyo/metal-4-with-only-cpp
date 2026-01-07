@@ -36,6 +36,14 @@ static GLFWwindow* init_window( CA::MetalLayer* metal_layer )
     return glfw_window;
 }
 
+
+struct Vertex
+{
+    vec2 position;
+    vec4 color;
+};
+
+
 struct Renderer
 {
     GLFWwindow*          window     = nullptr;
@@ -48,6 +56,8 @@ struct Renderer
     MTL::Library*        shader_lib = nullptr;
 
     inline void init()
+
+    Array< MTL::Buffer*, MAX_FRAMES_IN_FLIGHT > vertex_buffers;
     {
         MTL::Device* device = MTL::CreateSystemDefaultDevice();
         assert( device->supportsFamily( MTL::GPUFamilyMetal4 ) );
@@ -65,6 +75,14 @@ struct Renderer
         cmd_buf   = device->newCommandBuffer();
 
         shader_lib = device->newDefaultLibrary();
+
+        // Create the vertex buffers
+        for( u8 i = 0; i < vertex_buffers.size(); ++i )
+        {
+            vertex_buffers[i] = device->newBuffer( sizeof( Vertex ) * 3, /* options */ {} );
+            const String name = fmt( "Vertex Buffer #{}", i );
+            vertex_buffers[i]->setLabel( ns_str( name.c_str() )  );
+        }
     }
 
 

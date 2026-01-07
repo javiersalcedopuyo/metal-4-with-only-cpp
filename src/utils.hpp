@@ -2,6 +2,12 @@
 
 #include <cstdio>
 #include <cstdint>
+#include <string>
+#include <array>
+#include <format>
+#include <simd/simd.h>
+#include <Foundation/Foundation.hpp>
+
 
 using u8  = uint8_t;
 using u16 = uint16_t;
@@ -17,6 +23,25 @@ using usize = size_t;
 
 using f32 = float;
 using f64 = double;
+
+
+using vec2 = simd_float2;
+using vec3 = simd_float3;
+using vec4 = simd_float4;
+
+
+using String = std::string;
+
+template< typename T, size_t S >
+using Array = std::array<T, S>;
+
+#define fmt std::format
+
+inline NS::String* ns_str( const char* c_str )
+{
+    return NS::String::string( c_str, NS::ASCIIStringEncoding );
+}
+
 
 // defer //////////////////////////////////////////////////////////////////////
 template<typename Lambda>
