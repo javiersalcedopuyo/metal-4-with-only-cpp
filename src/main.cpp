@@ -52,6 +52,7 @@ struct Renderer
 
     MTL4::CommandQueue*  cmd_queue  = nullptr;
     MTL4::CommandBuffer* cmd_buf    = nullptr;
+    Array< MTL4::CommandAllocator*, MAX_FRAMES_IN_FLIGHT > cmd_allocators;
 
     MTL::Library*        shader_lib = nullptr;
 
@@ -73,6 +74,10 @@ struct Renderer
 
         cmd_queue = device->newMTL4CommandQueue();
         cmd_buf   = device->newCommandBuffer();
+        for( auto& alloc: cmd_allocators )
+        {
+            alloc = device->newCommandAllocator();
+        }
 
         shader_lib = device->newDefaultLibrary();
 
