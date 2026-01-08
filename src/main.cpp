@@ -102,13 +102,19 @@ struct Renderer
             residency_set = device->newResidencySet( desc, nullptr );
         }
 
-        // Create the vertex buffers
+        // Create the vertex buffers and add them to the residency set
         for( u8 i = 0; i < vertex_buffers.size(); ++i )
         {
             vertex_buffers[i] = device->newBuffer( sizeof( Vertex ) * 3, /* options */ {} );
             const String name = fmt( "Vertex Buffer #{}", i );
             vertex_buffers[i]->setLabel( ns_str( name.c_str() )  );
+
+            residency_set->addAllocation( vertex_buffers[i] );
         }
+
+        residency_set->commit();
+        // We only have 1 command buffer so we could just add it there too
+        cmd_queue->addResidencySet( residency_set );
     }
 
 
