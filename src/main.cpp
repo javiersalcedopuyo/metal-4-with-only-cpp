@@ -57,6 +57,7 @@ struct Renderer
     MTL::Library*        shader_lib = nullptr;
 
     MTL4::ArgumentTable* arg_table  = nullptr;
+    MTL::ResidencySet*   residency_set = nullptr;
 
     Array< MTL::Buffer*, MAX_FRAMES_IN_FLIGHT > vertex_buffers;
 
@@ -91,6 +92,14 @@ struct Renderer
             desc->setMaxBufferBindCount( 2 );
 
             arg_table = device->newArgumentTable( desc, /* error */ nullptr );
+        }
+
+        // Create the residency set
+        {
+            auto* desc = MTL::ResidencySetDescriptor::alloc();
+            defer( desc->release() );
+
+            residency_set = device->newResidencySet( desc, nullptr );
         }
 
         // Create the vertex buffers
