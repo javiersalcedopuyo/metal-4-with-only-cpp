@@ -56,9 +56,12 @@ struct Renderer
 
     MTL::Library*        shader_lib = nullptr;
 
-    inline void init()
+    MTL4::ArgumentTable* arg_table  = nullptr;
 
     Array< MTL::Buffer*, MAX_FRAMES_IN_FLIGHT > vertex_buffers;
+
+
+    inline void init()
     {
         MTL::Device* device = MTL::CreateSystemDefaultDevice();
         assert( device->supportsFamily( MTL::GPUFamilyMetal4 ) );
@@ -80,6 +83,15 @@ struct Renderer
         }
 
         shader_lib = device->newDefaultLibrary();
+
+        // Create the argument table
+        {
+            auto* desc = MTL4::ArgumentTableDescriptor::alloc();
+            defer( desc->release() );
+            desc->setMaxBufferBindCount( 2 );
+
+            arg_table = device->newArgumentTable( desc, /* error */ nullptr );
+        }
 
         // Create the vertex buffers
         for( u8 i = 0; i < vertex_buffers.size(); ++i )
