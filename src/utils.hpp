@@ -42,6 +42,11 @@ inline NS::String* ns_str( const char* c_str )
     return NS::String::string( c_str, NS::ASCIIStringEncoding );
 }
 
+inline NS::String* ns_str( const String str )
+{
+    return NS::String::string( str.c_str(), NS::ASCIIStringEncoding );
+}
+
 
 // defer //////////////////////////////////////////////////////////////////////
 template<typename Lambda>

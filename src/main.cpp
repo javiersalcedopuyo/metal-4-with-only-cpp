@@ -48,7 +48,8 @@ struct Renderer
 {
     GLFWwindow*          window     = nullptr;
 
-    MTL::Device*         device     = nullptr;
+    MTL::Device*         device      = nullptr;
+    CA::MetalLayer*      metal_layer = nullptr;
 
     MTL4::CommandQueue*  cmd_queue  = nullptr;
     MTL4::CommandBuffer* cmd_buf    = nullptr;
@@ -70,12 +71,10 @@ struct Renderer
         MTL::Device* device = MTL::CreateSystemDefaultDevice();
         assert( device->supportsFamily( MTL::GPUFamilyMetal4 ) );
 
-        CA::MetalLayer* metal_layer = CA::MetalLayer::layer();
-        {
-            metal_layer->setDevice( device );
-            metal_layer->setPixelFormat( PIXEL_FORMAT );
-            metal_layer->setMaximumDrawableCount( MAX_FRAMES_IN_FLIGHT );
-        }
+        metal_layer = CA::MetalLayer::layer();
+        metal_layer->setDevice( device );
+        metal_layer->setPixelFormat( PIXEL_FORMAT );
+        metal_layer->setMaximumDrawableCount( MAX_FRAMES_IN_FLIGHT );
 
         window = init_window( metal_layer );
 
@@ -153,11 +152,29 @@ struct Renderer
     {
         defer( frame_num++ );
 
-        [[maybe_unused]]
+        wait_for_available_frame();
+        // Signal when the GPU finishes rendering this frame
+        defer( cmd_queue->signalEvent( frame_available_shared_event, frame_num ) );
+
         const usize frame_idx = frame_num % MAX_FRAMES_IN_FLIGHT;
 
-        wait_for_available_frame();
-        defer( cmd_queue->signalEvent( frame_available_shared_event, frame_num ) );
+        MTL4::CommandAllocator* cmd_alloc = cmd_allocators.at( frame_idx );
+        cmd_alloc->reset();
+
+        CA::MetalDrawable* surface = metal_layer->nextDrawable();
+        defer( surface->present() );
+
+        // Encode commands
+        {
+            cmd_buf->beginCommandBuffer( cmd_alloc );
+            defer( cmd_buf->endCommandBuffer(); );
+
+            cmd_buf->setLabel( ns_str( fmt( " {}", frame_num ) ) );
+        }
+
+        cmd_queue->wait( surface );
+        cmd_queue->commit( &cmd_buf, 1 );
+        cmd_queue->signalDrawable( surface );
     }
 };
 
