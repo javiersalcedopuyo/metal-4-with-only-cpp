@@ -59,6 +59,9 @@ struct Renderer
     MTL4::ArgumentTable* arg_table  = nullptr;
     MTL::ResidencySet*   residency_set = nullptr;
 
+    MTL::SharedEvent*    frame_available_shared_event = nullptr;
+    usize                frame_num                    = 0;
+
     Array< MTL::Buffer*, MAX_FRAMES_IN_FLIGHT > vertex_buffers;
 
 
@@ -115,6 +118,11 @@ struct Renderer
         residency_set->commit();
         // We only have 1 command buffer so we could just add it there too
         cmd_queue->addResidencySet( residency_set );
+
+
+        frame_num = 0;
+        frame_available_shared_event = device->newSharedEvent();
+        frame_available_shared_event->setSignaledValue( 0 );
     }
 
 
@@ -123,6 +131,33 @@ struct Renderer
         // I'll let the OS clean up the Metal objects
         glfwDestroyWindow( window );
         glfwTerminate();
+    }
+
+
+    inline void wait_for_available_frame()
+    {
+        // Don't wait for the first frames because we know for sure there'll be an available frame
+        if( frame_num <= MAX_FRAMES_IN_FLIGHT )
+            return;
+
+        static constexpr u64 timeout_in_ms = 33;
+
+        // NOTE: Intentionally ignoring the potential timeout
+        frame_available_shared_event->waitUntilSignaledValue(
+            frame_num - MAX_FRAMES_IN_FLIGHT,
+            timeout_in_ms );
+    }
+
+
+    inline void render_frame()
+    {
+        defer( frame_num++ );
+
+        [[maybe_unused]]
+        const usize frame_idx = frame_num % MAX_FRAMES_IN_FLIGHT;
+
+        wait_for_available_frame();
+        defer( cmd_queue->signalEvent( frame_available_shared_event, frame_num ) );
     }
 };
 
@@ -135,6 +170,7 @@ int main( int argc, char* argv[] )
 
     while( !glfwWindowShouldClose( renderer.window ) )
     {
+        renderer.render_frame();
         glfwPollEvents();
         // ...
     }
