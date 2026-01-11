@@ -170,6 +170,23 @@ struct Renderer
             defer( cmd_buf->endCommandBuffer(); );
 
             cmd_buf->setLabel( ns_str( fmt( " {}", frame_num ) ) );
+
+            // Render pass 1
+            {
+                auto* pass_desc = MTL4::RenderPassDescriptor::alloc()->init();
+                defer( pass_desc->release() );
+
+                MTL::RenderPassColorAttachmentDescriptor* color_attachment = pass_desc->colorAttachments()->object( 0 );
+                color_attachment->setTexture( surface->texture() );
+                color_attachment->setClearColor( MTL::ClearColor::Make(1.0, 0.0 , 1.0, 1.0 ) );
+                color_attachment->setLoadAction( MTL::LoadActionClear );
+                color_attachment->setStoreAction( MTL::StoreActionStore );
+
+                MTL4::RenderCommandEncoder* encoder = cmd_buf->renderCommandEncoder( pass_desc );
+                defer( encoder->endEncoding() );
+                encoder->setLabel( ns_str( "Triangle" ) );
+                // TODO
+            }
         }
 
         cmd_queue->wait( surface );
