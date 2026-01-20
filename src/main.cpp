@@ -55,6 +55,8 @@ struct Renderer
     MTL4::CommandBuffer* cmd_buf    = nullptr;
     Array< MTL4::CommandAllocator*, MAX_FRAMES_IN_FLIGHT > cmd_allocators;
 
+    MTL::RenderPipelineState* pso = nullptr;
+
     MTL::Library*        shader_lib = nullptr;
 
     MTL4::ArgumentTable* arg_table  = nullptr;
@@ -139,6 +141,19 @@ struct Renderer
 
             compiler = device->newCompiler( compiler_desc, nullptr );
         }
+
+        // Create the PSO
+        {
+            auto* desc = MTL4::RenderPipelineDescriptor::alloc()->init();
+            defer( desc->release() );
+            desc->setLabel( ns_str( "Hello Triangle PSO" ) );
+            desc->colorAttachments()->object( 0 )->setPixelFormat( PIXEL_FORMAT );
+            desc->setVertexFunctionDescriptor( vertex_fun_desc );
+            desc->setFragmentFunctionDescriptor( fragment_fun_desc );
+
+            pso = compiler->newRenderPipelineState( desc, (MTL4::CompilerTaskOptions*)nullptr, (NS::Error**)nullptr );
+        }
+
         frame_num = 0;
         frame_available_shared_event = device->newSharedEvent();
         frame_available_shared_event->setSignaledValue( 0 );
