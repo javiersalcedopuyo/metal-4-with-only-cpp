@@ -132,6 +132,13 @@ struct Renderer
         fragment_fun_desc->setLibrary( shader_lib );
         fragment_fun_desc->setName( ns_str( "fragment_shader" ) );
 
+        MTL4::Compiler* compiler;
+        {
+            auto* compiler_desc = MTL4::CompilerDescriptor::alloc()->init();
+            defer( compiler_desc->release() );
+
+            compiler = device->newCompiler( compiler_desc, nullptr );
+        }
         frame_num = 0;
         frame_available_shared_event = device->newSharedEvent();
         frame_available_shared_event->setSignaledValue( 0 );
