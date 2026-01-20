@@ -213,14 +213,15 @@ struct Renderer
 
                 MTL::RenderPassColorAttachmentDescriptor* color_attachment = pass_desc->colorAttachments()->object( 0 );
                 color_attachment->setTexture( surface->texture() );
-                color_attachment->setClearColor( MTL::ClearColor::Make(1.0, 0.0 , 1.0, 1.0 ) );
+                color_attachment->setClearColor( MTL::ClearColor::Make(0.1, 0.1 , 0.1, 1.0 ) );
                 color_attachment->setLoadAction( MTL::LoadActionClear );
                 color_attachment->setStoreAction( MTL::StoreActionStore );
 
                 MTL4::RenderCommandEncoder* encoder = cmd_buf->renderCommandEncoder( pass_desc );
                 defer( encoder->endEncoding() );
                 encoder->setLabel( ns_str( "Triangle" ) );
-                // TODO
+                encoder->setRenderPipelineState( pso );
+                encoder->drawPrimitives( MTL::PrimitiveTypeTriangle, 0, 3 );
             }
         }
 
