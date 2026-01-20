@@ -118,6 +118,19 @@ struct Renderer
         // We only have 1 command buffer so we could just add it there too
         cmd_queue->addResidencySet( residency_set );
 
+        // Load the shader library
+        shader_lib = device->newLibrary( ns_str( "build/bin/shaders/shaders.metallib" ), nullptr );
+
+        // Create the shader function descriptors
+        auto* vertex_fun_desc = MTL4::LibraryFunctionDescriptor::alloc()->init();
+        defer( vertex_fun_desc->release() );
+        vertex_fun_desc->setLibrary( shader_lib );
+        vertex_fun_desc->setName( ns_str( "vertex_shader" ) );
+
+        auto* fragment_fun_desc = MTL4::LibraryFunctionDescriptor::alloc()->init();
+        defer( fragment_fun_desc->release() );
+        fragment_fun_desc->setLibrary( shader_lib );
+        fragment_fun_desc->setName( ns_str( "fragment_shader" ) );
 
         frame_num = 0;
         frame_available_shared_event = device->newSharedEvent();
