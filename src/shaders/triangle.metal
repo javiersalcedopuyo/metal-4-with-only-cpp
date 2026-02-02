@@ -2,20 +2,13 @@
 
 using namespace metal;
 
-constant float4 positions[3] =
-{
-    {  0.0,  0.5, 0.0, 1.0 },
-    {  0.5, -0.5, 0.0, 1.0 },
-    { -0.5, -0.5, 0.0, 1.0 }
-};
+static constant uint VERTEX_BUFFER_BINDING_IDX = 0;
 
-constant float4 colors[3] =
+struct VertexIn
 {
-    { 1, 0, 0, 1 },
-    { 0, 1, 0, 1 },
-    { 0, 0, 1, 1 }
+    float4 position;
+    float4 color;
 };
-
 
 struct VertexOut
 {
@@ -25,13 +18,11 @@ struct VertexOut
 
 
 vertex
-VertexOut vertex_shader( uint id [[vertex_id]] )
+VertexOut vertex_shader(
+    uint id [[ vertex_id ]],
+    constant VertexIn* vertices [[ buffer( VERTEX_BUFFER_BINDING_IDX ) ]] )
 {
-    return
-    {
-        .position = positions[ id ],
-        .color    = colors[ id ]
-    };
+    return{ vertices[ id ].position, vertices[ id ].color };
 }
 
 

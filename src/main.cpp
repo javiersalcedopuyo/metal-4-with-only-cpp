@@ -14,9 +14,10 @@
 
 #include "utils.hpp"
 
-static constexpr u32 WIN_WIDTH            = 800;
-static constexpr u32 WIN_HEIGHT           = 600;
-static constexpr u8  MAX_FRAMES_IN_FLIGHT = 3;
+static constexpr u32 WIN_WIDTH                  = 800;
+static constexpr u32 WIN_HEIGHT                 = 600;
+static constexpr u8  MAX_FRAMES_IN_FLIGHT       = 3;
+static constexpr u8  VERTEX_BUFFER_BINDING_IDX  = 0;
 
 static constexpr MTL::PixelFormat PIXEL_FORMAT = MTL::PixelFormatBGRA8Unorm_sRGB;
 
@@ -39,8 +40,17 @@ static GLFWwindow* init_window( CA::MetalLayer* metal_layer )
 
 struct Vertex
 {
-    vec2 position;
+    vec4 position;
     vec4 color;
+};
+
+
+// Imagine this comes from a model file...
+static constexpr Array< Vertex, 3 > triangle_vertices
+{
+    Vertex{ .position = {  0.0,  0.5, 0.0, 1.0 }, .color = { 1, 0 ,0, 1 } },
+    Vertex{ .position = {  0.5, -0.5, 0.0, 1.0 }, .color = { 0, 1, 0, 1 } },
+    Vertex{ .position = { -0.5, -0.5, 0.0, 1.0 }, .color = { 0, 0, 1, 1 } }
 };
 
 
@@ -93,7 +103,7 @@ struct Renderer
         {
             auto* desc = MTL4::ArgumentTableDescriptor::alloc();
             defer( desc->release() );
-            desc->setMaxBufferBindCount( 2 );
+            desc->setMaxBufferBindCount( 1 );
 
             arg_table = device->newArgumentTable( desc, /* error */ nullptr );
         }
@@ -106,19 +116,31 @@ struct Renderer
             residency_set = device->newResidencySet( desc, nullptr );
         }
 
-        // Create the vertex buffers and add them to the residency set
+        // Create the vertex buffers and add them to the residency set and the argument table
         for( u8 i = 0; i < vertex_buffers.size(); ++i )
         {
-            vertex_buffers[i] = device->newBuffer( sizeof( Vertex ) * 3, /* options */ {} );
+            vertex_buffers[i] = device->newBuffer(
+                /* length  */ sizeof( Vertex ) * triangle_vertices.size(),
+                /* options */ MTL::ResourceStorageModeShared );
+
             const String name = fmt( "Vertex Buffer #{}", i );
             vertex_buffers[i]->setLabel( ns_str( name.c_str() )  );
 
+            // Because these vertex buffers are permanent for now, we can populate them, and add them
+            // to the residency set and argument table here just once.
+            memcpy(
+                vertex_buffers[i]->contents(),
+                triangle_vertices.data(),
+                sizeof( Vertex ) * triangle_vertices.size() );
+
             residency_set->addAllocation( vertex_buffers[i] );
+            arg_table->setAddress( vertex_buffers[i]->gpuAddress(), VERTEX_BUFFER_BINDING_IDX );
         }
 
         residency_set->commit();
         // We only have 1 command buffer so we could just add it there too
         cmd_queue->addResidencySet( residency_set );
+        cmd_queue->addResidencySet( metal_layer->residencySet() );
 
         // Load the shader library
         shader_lib = device->newLibrary( ns_str( "build/bin/shaders/shaders.metallib" ), nullptr );
@@ -221,6 +243,7 @@ struct Renderer
                 defer( encoder->endEncoding() );
                 encoder->setLabel( ns_str( "Triangle" ) );
                 encoder->setRenderPipelineState( pso );
+                encoder->setArgumentTable( arg_table, MTL::RenderStageVertex );
                 encoder->drawPrimitives( MTL::PrimitiveTypeTriangle, 0, 3 );
             }
         }
