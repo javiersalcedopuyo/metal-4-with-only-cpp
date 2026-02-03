@@ -127,7 +127,7 @@ i32 main( i32 argc, char* argv[] )
 ```
 
 If you run the program now you should get an empty window:
-![[blank_window.png]]
+![blank window](img/blank_window.png)
 ### Initialising Metal
 #### Creating the Metal device and layer
 We need the device to issue commands, and the layer to connect with the GLFW window.
@@ -174,7 +174,7 @@ view->setWantsLayer( true );
 
 ### Command Queue, Buffer and Allocators
 Metal 4 changes a bit how commands work:
-![[metal4_cmd_management.png]]
+![Metal 4 command management graph](img/metal4_cmd_management.png)
 You can watch [this video](https://developer.apple.com/videos/play/wwdc2025/205/?time=104) to learn more.
 
 In Metal 3, command buffers were created from their queues, but in Metal 4 you can create them independently and commit multiple of them at once to a queue later.
@@ -255,7 +255,7 @@ cmd_buf->beginCommandBuffer( cmd_alloc );
 cmd_buf->endCommandBuffer();
 ```
 Now, if you compile and run it, you should get a fully opaque black window:
-![[black_window.png]]
+![Black Window](img/black_window.png)
 
 ### Encoding commands
 #### Render pass and encoder
@@ -292,7 +292,7 @@ defer( encoder->endEncoding() );
 Once we're done with that, we need to end the command buffer, commit it to the queue, and present it; like we already did in the "Frame Synchronisation" section.
 
 If you run it now you should get a magenta window:
-![[magenta_window.png]]
+![Magenta Window](img/magenta_window.png)
 
 ### The Pipeline and Shaders
 #### The Metal 4 Compiler
@@ -421,7 +421,8 @@ encoder->drawPrimitives( MTL::PrimitiveTypeTriangle, 0, 3 );
 I also changed the clear color to a calmer grey.
 
 If you now run it you should get something like this:
-![[hello_triangle.png]]
+![Hello, Triangle!](img/hello_triangle.png)
+
 ### BONUS: Using a proper Vertex Buffer
 So far we've used a hardcoded vertex buffer in the shader.
 
